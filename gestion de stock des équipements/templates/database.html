@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OCP StockFlow - Base de données</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .alert {
+            @apply px-4 py-2 mb-2 rounded font-semibold text-sm shadow border;
+        }
+        .alert-success {
+            @apply bg-green-100 text-green-800 border-green-300;
+        }
+        .alert-error {
+            @apply bg-red-100 text-red-800 border-red-300;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="max-w-7xl mx-auto p-6">
+        <!-- Retour button at the top -->
+        {% if user_role == "Admin" %}
+            <a href="{% url 'useradmin_page' %}?tab_id={{ request.GET.tab_id }}"
+               class="inline-block bg-black text-white font-semibold py-2 px-4 rounded mb-6 hover:bg-gray-800 transition">
+                Retour à la page admin
+            </a>
+        {% elif user_role == "Gestionnaire" %}
+            <a href="{% url 'gestionnaire_page' user.id %}?tab_id={{ request.GET.tab_id }}"
+               class="inline-block bg-black text-white font-semibold py-2 px-4 rounded mb-6 hover:bg-gray-800 transition">
+                Retour à la page gestionnaire
+            </a>
+        {% endif %}
+
+        <h1 class="text-3xl font-bold mb-6">Base de données</h1>
+
+    {% if user_role == 'Admin' %}
+    <section class="mb-8">
+        <h2 class="text-2xl font-semibold mb-4">Utilisateurs et Profils utilisateurs</h2>
+        <div class="flex gap-4 mb-4">
+            <form method="post" action="{% url 'database_import' %}" enctype="multipart/form-data" style="position: relative; overflow: hidden; display: inline-block;">
+                {% csrf_token %}
+                <input type="hidden" name="import_type" value="users" />
+                <input type="file" name="import_file" accept=".xlsx,.xls" required style="position: absolute; left: 0; top: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer;" />
+                <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded ml-2">
+                    Importer les utilisateurs
+                </button>
+            </form>
+            {% if user_role == 'Admin' %}
+                <form method="get" action="{% url 'database_export' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="export_type" value="users" />
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">
+                        Exporter les utilisateurs en Excel
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+        <table class="min-w-full divide-y divide-gray-200 bg-white rounded shadow mb-6">
+            <thead>
+                <tr>
+                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Nom d'utilisateur</th>
+                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Prénom</th>
+                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Nom</th>
+                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
+                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Rôle</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr class="border-t border-gray-200">
+                        <td class="px-4 py-2">{{ u.username }}</td>
+                        <td class="px-4 py-2">{{ u.first_name }}</td>
+                        <td class="px-4 py-2">{{ u.last_name }}</td>
+                        <td class="px-4 py-2">{{ u.email }}</td>
+                        <td class="px-4 py-2">{% if u.userprofile %}{{ u.userprofile.role }}{% else %}N/A{% endif %}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="text-center py-4">Aucun utilisateur</td></tr>
+                    {% endfor %}
+                </tbody>
+        </table>
+        <h3 class="text-xl font-semibold mb-2">Profils utilisateurs</h3>
+        <table class="min-w-full divide-y divide-gray-200 bg-white rounded shadow">
+            <thead>
+                <tr>
+                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Utilisateur</th>
+                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Rôle</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for profile in user_profiles %}
+                <tr class="border-t border-gray-200">
+                    <td class="px-4 py-2">{{ profile.user.username }}</td>
+                    <td class="px-4 py-2">{{ profile.role }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="2" class="text-center py-4">Aucun profil utilisateur</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+    {% endif %}
+
+        <section>
+            <h2 class="text-2xl font-semibold mb-4">Autres données</h2>
+            <div class="flex gap-4 mb-4">
+                <form method="post" action="{% url 'database_import' %}" enctype="multipart/form-data" style="position: relative; overflow: hidden; display: inline-block;">
+                    {% csrf_token %}
+                    <input type="hidden" name="import_type" value="all" />
+                    <input type="file" name="import_file" accept=".xlsx,.xls" required style="position: absolute; left: 0; top: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer;" />
+                    <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded ml-2">
+                        Importer toutes les données
+                    </button>
+                </form>
+                <!-- Export all data button (visible for both Admin and Gestionnaire) -->
+                <form method="get" action="{% url 'database_export' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="export_type" value="all" />
+                    <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded">
+                        Exporter toutes les données en un fichier Excel
+                    </button>
+                </form>
+            </div>
+
+            <div class="overflow-x-auto bg-white rounded shadow p-4">
+                <h3 class="text-xl font-semibold mb-2">Catégories</h3>
+                <table class="min-w-full divide-y divide-gray-200 mb-6">
+                    <thead>
+                        <tr>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Nom</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cat in categories %}
+                        <tr class="border-t border-gray-200">
+                            <td class="px-4 py-2">{{ cat.name }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td class="text-center py-4">Aucune catégorie</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <h3 class="text-xl font-semibold mb-2">Sous-catégories</h3>
+                <table class="min-w-full divide-y divide-gray-200 mb-6">
+                    <thead>
+                        <tr>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Nom</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Catégorie</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sub in souscategories %}
+                        <tr class="border-t border-gray-200">
+                            <td class="px-4 py-2">{{ sub.nom }}</td>
+                            <td class="px-4 py-2">{{ sub.categorie.name }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="2" class="text-center py-4">Aucune sous-catégorie</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <h3 class="text-xl font-semibold mb-2">Localisations</h3>
+                <table class="min-w-full divide-y divide-gray-200 mb-6">
+                    <thead>
+                        <tr>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Nom</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Ville</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for loc in locations %}
+                        <tr class="border-t border-gray-200">
+                            <td class="px-4 py-2">{{ loc.name }}</td>
+                            <td class="px-4 py-2">{{ loc.city }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="2" class="text-center py-4">Aucune localisation</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <h3 class="text-xl font-semibold mb-2">Équipements</h3>
+                <table class="min-w-full divide-y divide-gray-200 mb-6">
+                    <thead>
+                        <tr>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Nom</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Catégorie</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Sous-catégorie</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Quantité</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Statut</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Localisation</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for eq in equipments %}
+                        <tr class="border-t border-gray-200">
+                            <td class="px-4 py-2">{{ eq.name }}</td>
+                            <td class="px-4 py-2">{{ eq.category.name }}</td>
+                            <td class="px-4 py-2">{{ eq.sous_categorie_nom|default:"-" }}</td>
+                            <td class="px-4 py-2">{{ eq.quantity }}</td>
+                            <td class="px-4 py-2">{{ eq.status }}</td>
+                            <td class="px-4 py-2">{{ eq.location.name }}, {{ eq.location.city }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center py-4">Aucun équipement</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <h3 class="text-xl font-semibold mb-2">Demandes d'équipements</h3>
+                <table class="min-w-full divide-y divide-gray-200 mb-6">
+                    <thead>
+                        <tr>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Utilisateur</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Équipement</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Quantité</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Statut</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for req in equipment_requests %}
+                        <tr class="border-t border-gray-200">
+                            <td class="px-4 py-2">{{ req.user.username }}</td>
+                            <td class="px-4 py-2">{{ req.equipment.name }}</td>
+                            <td class="px-4 py-2">{{ req.quantity }}</td>
+                            <td class="px-4 py-2">{{ req.status }}</td>
+                            <td class="px-4 py-2">{{ req.created_at|date:"d/m/Y H:i" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center py-4">Aucune demande</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                <h3 class="text-xl font-semibold mb-2">Profils utilisateurs</h3>
+                <table class="min-w-full divide-y divide-gray-200 mb-6">
+                    <thead>
+                        <tr>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Utilisateur</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Rôle</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for profile in user_profiles %}
+                        <tr class="border-t border-gray-200">
+                            <td class="px-4 py-2">{{ profile.user.username }}</td>
+                            <td class="px-4 py-2">{{ profile.role }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="2" class="text-center py-4">Aucun profil utilisateur</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+
+                
+            </div>
+        </section>
+    </div>
+</body>
+
+</html>

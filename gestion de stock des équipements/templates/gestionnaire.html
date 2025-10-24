@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="fr">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OCP StockFlow - Gestionnaire</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    {% block extra_css %}
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .alert {
+            @apply px-4 py-2 mb-2 rounded font-semibold text-sm shadow border;
+        }
+        .alert-success {
+            @apply bg-green-100 text-green-800 border-green-300;
+        }
+        .alert-error {
+            @apply bg-red-100 text-red-800 border-red-300;
+        }
+    </style>
+    {% endblock %}
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="flex min-h-screen">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-black text-white flex flex-col py-6 px-4 min-h-screen">
+            <div class="flex justify-center mb-10">
+                <img src="{% static 'pngfind.com-blank-flag-png-6911535.png' %}" alt="OCP Logo" width="64" height="64" />
+            </div>
+            <nav class="flex-1">
+                <ul class="space-y-2">
+                    <li>
+                        <a href="#" data-section="dashboard" class="nav-link flex items-center px-3 py-2 rounded-lg bg-gray-900 text-white font-semibold">
+                            <i class="fas fa-home mr-3"></i> Accueil
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" data-section="equipment" class="nav-link flex items-center px-3 py-2 rounded-lg hover:bg-gray-800">
+                            <i class="fas fa-server mr-3"></i> Équipement
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" data-section="categories" class="nav-link flex items-center px-3 py-2 rounded-lg hover:bg-gray-800">
+                            <i class="fas fa-tags mr-3"></i> Catégories
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" data-section="demands" class="nav-link flex items-center px-3 py-2 rounded-lg hover:bg-gray-800">
+                            <i class="fas fa-inbox mr-3"></i> Demandes
+                        </a>
+                    </li>
+                    <li>
+                        <a href="#" data-section="reports" class="nav-link flex items-center px-3 py-2 rounded-lg hover:bg-gray-800">
+                            <i class="fas fa-chart-bar mr-3"></i> Rapports
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{% url 'database' %}?return_to=gestionnaire" class="flex items-center px-3 py-2 rounded-lg hover:bg-gray-800">
+                            <i class="fas fa-database mr-3"></i> Base de données
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            <div class="mt-auto pt-6">
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="flex items-center px-3 py-2 rounded-lg hover:bg-gray-800 w-full text-left">
+                        <i class="fas fa-sign-out-alt mr-3"></i> Se déconnecter
+                    </button>
+                </form>
+            </div>
+        </aside>
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col min-h-screen">
+            <!-- Top Bar -->
+            <header class="bg-black text-white flex items-center justify-between px-8 py-4 shadow-sm sticky top-0 z-20">
+                <div class="flex items-center">
+                    <button class="block md:hidden mr-4"><i class="fas fa-bars text-xl"></i></button>
+                    <span class="hidden md:block font-bold text-lg">OCP StockFlow</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                <!-- Search -->
+                {# Removed search input #}
+                <!-- Notifications -->
+                {# Removed notifications dropdown #}
+                    <!-- Profile -->
+                    <div class="relative group">
+                        <button class="flex items-center space-x-2 focus:outline-none">
+                            <img src="https://randomuser.me/api/portraits/women/44.jpg" alt="avatar" class="h-10 w-10 rounded-full object-cover border-2 border-white" title="{{ user.email }}" />
+                        </button>
+                        <div class="hidden group-hover:block absolute right-0 mt-2 w-64 bg-white text-black rounded-lg shadow-lg z-30">
+                        <div class="p-4 border-b">
+                            <div class="font-bold">{{ user.first_name|default:user.username }}{% if user.last_name %} {{ user.last_name }}{% endif %}</div>
+                            <div class="text-xs text-gray-500">{{ user.email }}</div>
+                        </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content Sections -->
+            <main class="flex-1 p-10">
+                <!-- Dashboard Section -->
+                <section id="dashboard" class="content-section">
+                    <!-- Header -->
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between mb-8">
+                        <div>
+                            <h1 class="text-3xl font-bold text-gray-900 mb-2">Bonjour, {{ user.first_name|default:user.username }}{% if user.last_name %} {{ user.last_name }}{% endif %}</h1>
+                            <p class="text-gray-500">Gérez le stock et les demandes d'équipement.</p>
+                        </div>
+                    </div>
+
+                    <!-- Inventory Table Example -->
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead>
+                            <tr>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Nom</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Catégorie</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Sous-catégorie</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Quantité</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Statut</th>
+                                <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Localisation</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for eq in equipments %}
+                            <tr>
+                                <td class="px-4 py-2 whitespace-nowrap">{{ eq.name }}</td>
+                                <td class="px-4 py-2 whitespace-nowrap">{{ eq.category.name }}</td>
+                                <td class="px-4 py-2 whitespace-nowrap">
+                                    {% if eq.sous_categorie_nom %}
+                                        {{ eq.sous_categorie_nom }}
+                                    {% else %}
+                                        <span class="text-gray-400">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-2 whitespace-nowrap">{{ eq.quantity }}</td>
+                                <td class="px-4 py-2 whitespace-nowrap">
+                                    {% if eq.status == 'En stock' %}
+                                        <span class="inline-block border border-green-500 text-green-700 bg-green-100 rounded px-2 py-1 text-xs font-semibold">{{ eq.status }}</span>
+                                    {% elif eq.status == 'Stock bas' %}
+                                        <span class="inline-block border border-yellow-500 text-yellow-700 bg-yellow-100 rounded px-2 py-1 text-xs font-semibold">{{ eq.status }}</span>
+                                    {% elif eq.status == 'En rupture de stock' %}
+                                        <span class="inline-block border border-red-500 text-red-700 bg-red-100 rounded px-2 py-1 text-xs font-semibold">{{ eq.status }}</span>
+                                    {% else %}
+                                        <span class="inline-block border border-gray-400 text-gray-700 bg-gray-100 rounded px-2 py-1 text-xs font-semibold">{{ eq.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-2 whitespace-nowrap">{{ eq.location.name }}, {{ eq.location.city }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr><td colspan="6" class="text-center">Aucun équipement</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </section>
+
+                <!-- Equipment Section -->
+                <section id="equipment" class="content-section hidden">
+                    <h1 class="text-2xl font-bold mb-4">Gestion des Équipements</h1>
+                    <p class="text-gray-500 mb-8">Ajoutez, modifiez et gérez tous les équipements de votre inventaire.</p>
+                    <div class="border border-gray-200 rounded-xl shadow-sm p-8 bg-white">
+                        <h2 class="text-xl font-bold mb-2 text-gray-800">Équipement</h2>
+                        <p class="text-gray-500 mb-6">Une liste de tous les types d'équipement dans votre inventaire.</p>
+                        <!-- Add Equipment Form -->
+                        <form id="add-equipment-form" class="mb-4 flex flex-wrap gap-2 items-end bg-white p-4 rounded shadow" style="border:1px solid #eee;" autocomplete="off">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="add_equipment">
+                            <input type="text" name="name" placeholder="Nom" required class="border rounded px-2 py-1" />
+                            <select name="category" id="category-select" required class="border rounded px-2 py-1">
+                                <option value="">Catégorie</option>
+                                {% for cat in categories %}
+                                <option value="{{ cat.id }}">{{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                            <select name="sous_categorie_nom" id="sous-categorie-select" class="border rounded px-2 py-1">
+                                <option value="">Sous-catégorie</option>
+                                {% for sub in souscategories %}
+                                <option value="{{ sub.nom }}" data-cat="{{ sub.categorie.id }}">{{ sub.nom }}</option>
+                                {% endfor %}
+                            </select>
+                            <input type="number" name="quantity" min="0" placeholder="Quantité" required class="border rounded px-2 py-1" />
+                            <select name="location" required class="border rounded px-2 py-1">
+                                <option value="">Localisation</option>
+                                {% for loc in locations %}
+                                <option value="{{ loc.id }}">{{ loc.name }}, {{ loc.city }}</option>
+                                {% endfor %}
+                            </select>
+                            <select name="status" required class="border rounded px-2 py-1">
+                                <option value="En stock">En stock</option>
+                                <option value="Stock bas">Stock bas</option>
+                                <option value="En rupture de stock">En rupture de stock</option>
+                            </select>
+                            <button type="submit" class="bg-green-600 hover:bg-green-700 text-white font-semibold px-4 py-2 rounded">Ajouter</button>
+                        </form>
+                        <!-- Equipment Table -->
+                        <table class="min-w-full divide-y divide-gray-200" id="equipment-table">
+                            <thead>
+                                <tr>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Nom</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Catégorie</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Sous-catégorie</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Quantité</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Statut</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Localisation</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-100">
+                                {% for eq in equipments %}
+                                <tr data-eq-id="{{ eq.id }}">
+                                    <td class="px-4 py-2">{{ eq.name }}</td>
+                                    <td class="px-4 py-2">{{ eq.category.name }}</td>
+                                    <td class="px-4 py-2">
+                                        {% if eq.sous_categorie_nom %}
+                                            {{ eq.sous_categorie_nom }}
+                                        {% else %}
+                                            <span class="text-gray-400">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="px-4 py-2">{{ eq.quantity }}</td>
+                                    <td class="px-4 py-2">
+                                        {% if eq.status == 'En stock' %}
+                                            <span class="inline-block border border-green-500 text-green-700 bg-green-100 rounded px-2 py-1 text-xs font-semibold">{{ eq.status }}</span>
+                                        {% elif eq.status == 'Stock bas' %}
+                                            <span class="inline-block border border-yellow-500 text-yellow-700 bg-yellow-100 rounded px-2 py-1 text-xs font-semibold">{{ eq.status }}</span>
+                                        {% elif eq.status == 'En rupture de stock' %}
+                                            <span class="inline-block border border-red-500 text-red-700 bg-red-100 rounded px-2 py-1 text-xs font-semibold">{{ eq.status }}</span>
+                                        {% else %}
+                                            <span class="inline-block border border-gray-400 text-gray-700 bg-gray-100 rounded px-2 py-1 text-xs font-semibold">{{ eq.status }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="px-4 py-2">{{ eq.location.name }}, {{ eq.location.city }}</td>
+                                    <td class="px-4 py-2 flex gap-2">
+                                        <button class="edit-equipment-btn bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded" data-eq-id="{{ eq.id }}">Modifier</button>
+                                        <button class="delete-equipment-btn bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded" data-eq-id="{{ eq.id }}">Supprimer</button>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr><td colspan="7" class="text-center">Aucun équipement</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                        <!-- Edit Equipment Inline Row Template (hidden) -->
+                        <template id="edit-equipment-row-template">
+                            <tr data-eq-id="">
+                                <td class="px-4 py-2"><input type="text" name="name" value="" required class="border rounded px-2 py-1 w-full" /></td>
+                                <td class="px-4 py-2">
+                                    <select name="category" required class="border rounded px-2 py-1 w-full">
+                                        {% for cat in categories %}
+                                        <option value="{{ cat.id }}">{{ cat.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                                <td class="px-4 py-2">
+                                    <select name="sous_categorie_nom" class="border rounded px-2 py-1 w-full">
+                                        <option value="">Sous-catégorie</option>
+                                        {% for sub in souscategories %}
+                                        <option value="{{ sub.nom }}" data-cat="{{ sub.categorie.id }}">{{ sub.nom }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                                <td class="px-4 py-2"><input type="number" name="quantity" min="0" value="" required class="border rounded px-2 py-1 w-full" /></td>
+                                <td class="px-4 py-2">
+                                    <select name="status" required class="border rounded px-2 py-1 w-full">
+                                        <option value="En stock">En stock</option>
+                                        <option value="Stock bas">Stock bas</option>
+                                        <option value="En rupture de stock">En rupture de stock</option>
+                                    </select>
+                                </td>
+                                <td class="px-4 py-2">
+                                    <select name="location" required class="border rounded px-2 py-1 w-full">
+                                        {% for loc in locations %}
+                                        <option value="{{ loc.id }}">{{ loc.name }}, {{ loc.city }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                                <td class="px-4 py-2 flex gap-2">
+                                    <button type="button" class="save-edit-equipment bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded">Enregistrer</button>
+                                    <button type="button" class="cancel-edit-equipment bg-gray-300 hover:bg-gray-400 text-gray-800 px-3 py-1 rounded">Annuler</button>
+                                </td>
+                            </tr>
+                        </template>
+                    </div>
+                </section>
+
+                <!-- Categories Section -->
+                <section id="categories" class="content-section hidden">
+                    <h1 class="text-2xl font-bold mb-4">Gestion des Catégories, Sous-catégories et Localisations</h1>
+                    <p class="text-gray-500 mb-8">Organisez votre inventaire avec des catégories, sous-catégories et localisations personnalisées.</p>
+                    <div class="flex flex-col gap-8">
+                        <!-- Categories CRUD -->
+                        <div>
+                            <div class="bg-white rounded-xl shadow-sm p-8">
+                                <h2 class="text-xl font-bold mb-2 text-green-800">Catégories</h2>
+                                <div id="cat-feedback"></div>
+                                <form id="add-category-form" class="mb-4 flex flex-wrap gap-2 items-end bg-white p-4 rounded shadow border border-gray-200" autocomplete="off">
+                                    <input type="text" name="name" placeholder="Nouvelle catégorie" required class="border rounded px-2 py-1" />
+                                    <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded">Ajouter</button>
+                                </form>
+                                <table class="min-w-full divide-y divide-gray-200" id="category-table">
+                                    <thead>
+                                        <tr>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Nom</th>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-100" id="category-list">
+                                        {% for cat in categories %}
+                                        <tr data-id="{{ cat.id }}">
+                                            <td class="px-4 py-2 cat-name">{{ cat.name }}</td>
+                                            <td class="px-4 py-2 flex gap-2">
+                                                <button class="edit-cat-btn bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-xs">Modifier</button>
+                                                <button class="delete-cat-btn bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-xs">Supprimer</button>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <!-- Sous-catégories CRUD (below categories) -->
+                        <div>
+                            <div class="bg-white rounded-xl shadow-sm p-8">
+                                <h2 class="text-xl font-bold mb-2 text-yellow-800">Sous-catégories</h2>
+                                <div id="subcat-feedback"></div>
+                                <form id="add-souscategorie-form" class="mb-4 flex flex-wrap gap-2 items-end bg-white p-4 rounded shadow border border-gray-200" autocomplete="off">
+                                    <input type="text" name="nom" placeholder="Nouvelle sous-catégorie" required class="border rounded px-2 py-1" />
+                                    <select name="categorie" required class="border rounded px-2 py-1">
+                                        <option value="">Catégorie</option>
+                                        {% for cat in categories %}
+                                        <option value="{{ cat.id }}">{{ cat.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" class="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded">Ajouter</button>
+                                </form>
+                                <table class="min-w-full divide-y divide-gray-200" id="souscategorie-table">
+                                    <thead>
+                                        <tr>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Nom</th>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Catégorie</th>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-100" id="souscategorie-list">
+                                        {% for sub in souscategories %}
+                                        <tr data-id="{{ sub.id }}" data-cat-id="{{ sub.categorie.id }}">
+                                            <td class="px-4 py-2 sub-name">{{ sub.nom }}</td>
+                                            <td class="px-4 py-2 sub-cat">{{ sub.categorie.name }}</td>
+                                            <td class="px-4 py-2 flex gap-2">
+                                                <button class="edit-sub-btn bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-xs">Modifier</button>
+                                                <button class="delete-sub-btn bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-xs">Supprimer</button>
+                                            </td>
+                                        </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="3" class="text-center py-4 text-gray-500">Aucune sous-catégorie</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                                <template id="edit-subcat-template">
+                                    <tr data-id="">
+                                        <td class="px-4 py-2"><input type="text" name="nom" class="border rounded px-2 py-1 w-full" required /></td>
+                                        <td class="px-4 py-2">
+                                            <select name="categorie" class="border rounded px-2 py-1 w-full" required>
+                                                <option value="">Catégorie</option>
+                                                {% for cat in categories %}
+                                                <option value="{{ cat.id }}">{{ cat.name }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </td>
+                                        <td class="px-4 py-2 flex gap-2">
+                                            <button class="save-edit-sub bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-xs">Enregistrer</button>
+                                            <button class="cancel-edit-sub bg-gray-300 hover:bg-gray-400 text-gray-800 px-3 py-1 rounded text-xs">Annuler</button>
+                                        </td>
+                                    </tr>
+                                </template>
+                            </div>
+                        </div>
+                        <!-- Localisations CRUD (below sous-catégories) -->
+                        <div>
+                            <div class="bg-white rounded-xl shadow-sm p-8">
+                                <h2 class="text-xl font-bold mb-2 text-blue-800">Localisations</h2>
+                                <div id="loc-feedback"></div>
+                                <form id="add-location-form" class="mb-4 flex flex-wrap gap-2 items-end bg-white p-4 rounded shadow border border-gray-200" autocomplete="off">
+                                    <input type="text" name="name" placeholder="Nom du lieu" required class="border rounded px-2 py-1" />
+                                    <input type="text" name="city" placeholder="Ville" required class="border rounded px-2 py-1" />
+                                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">Ajouter</button>
+                                </form>
+                                <table class="min-w-full divide-y divide-gray-200" id="location-table">
+                                    <thead>
+                                        <tr>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Nom</th>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Ville</th>
+                                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-100" id="location-list">
+                                        {% for loc in locations %}
+                                        <tr data-id="{{ loc.id }}">
+                                            <td class="px-4 py-2 loc-name">{{ loc.name }}</td>
+                                            <td class="px-4 py-2 loc-city">{{ loc.city }}</td>
+                                            <td class="px-4 py-2 flex gap-2">
+                                                <button class="edit-loc-btn bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-xs">Modifier</button>
+                                                <button class="delete-loc-btn bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-xs">Supprimer</button>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Demands Section -->
+                <section id="demands" class="content-section hidden">
+                    <h1 class="text-2xl font-bold mb-4">Demandes d'équipements</h1>
+                    <p class="text-gray-500 mb-8">Gérez les demandes d'équipements des employés</p>
+                    
+                    <div class="bg-white rounded-xl shadow-sm p-8">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead>
+                                <tr>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Employé</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Équipement</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Quantité</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Statut</th>
+                                    <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                {% for req in equipment_requests %}
+                                <tr>
+                                    <td class="px-4 py-2">{{ req.created_at|date:"d/m/Y H:i" }}</td>
+                                    <td class="px-4 py-2">{{ req.user.first_name }} {{ req.user.last_name }}</td>
+                                    <td class="px-4 py-2">{{ req.equipment.name }}</td>
+                                    <td class="px-4 py-2">{{ req.quantity }}</td>
+                                    <td class="px-4 py-2">
+                                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full
+                                            {% if req.status == 'pending' %}bg-yellow-100 text-yellow-800
+                                            {% elif req.status == 'approved' %}bg-green-100 text-green-800
+                                            {% else %}bg-red-100 text-red-800{% endif %}">
+                                            {{ req.get_status_display }}
+                                        </span>
+                                    </td>
+                                    <td class="px-4 py-2">
+                                        {% if req.status == 'pending' %}
+                                        <div class="flex gap-2">
+                                            <form method="post" action="{% url 'approve_equipment_request' req.id %}">
+                                                {% csrf_token %}
+                                                <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-3 py-1 rounded text-xs">
+                                                    Approuver
+                                                </button>
+                                            </form>
+                                            <form method="post" action="{% url 'reject_equipment_request' req.id %}">
+                                                {% csrf_token %}
+                                                <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-xs">
+                                                    Refuser
+                                                </button>
+                                            </form>
+                                        </div>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="6" class="px-4 py-8 text-center text-gray-500">
+                                        Aucune demande en attente
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Reports Section -->
+                <section id="reports" class="content-section hidden">
+                    <h1 class="text-2xl font-bold mb-4">Rapports & Analyses</h1>
+                    <p class="text-gray-500 mb-8">Rapports détaillés et analyse de vos données de stock.</p>
+                    <div class="bg-white border border-gray-200 rounded-xl shadow-sm p-8">
+                        <h2 class="text-xl font-bold mb-2">Niveaux de Stock Actuels</h2>
+                        <p class="text-gray-500 mb-6">Un aperçu visuel des quantités pour chaque article.</p>
+                        <!-- Stock status summary -->
+                        <div class="flex flex-wrap gap-4 mb-6">
+                            <div class="flex items-center gap-2 bg-green-100 border border-green-300 rounded px-4 py-2">
+                                <span class="inline-block w-3 h-3 rounded-full bg-green-500"></span>
+                                <span class="font-semibold text-green-700">En stock:</span>
+                                <span class="font-bold">{{ en_stock_count }}</span>
+                            </div>
+                            <div class="flex items-center gap-2 bg-yellow-100 border border-yellow-300 rounded px-4 py-2">
+                                <span class="inline-block w-3 h-3 rounded-full bg-yellow-500"></span>
+                                <span class="font-semibold text-yellow-700">Stock bas:</span>
+                                <span class="font-bold">{{ stock_bas_count }}</span>
+                            </div>
+                            <div class="flex items-center gap-2 bg-red-100 border border-red-300 rounded px-4 py-2">
+                                <span class="inline-block w-3 h-3 rounded-full bg-red-500"></span>
+                                <span class="font-semibold text-red-700">En rupture de stock:</span>
+                                <span class="font-bold">{{ rupture_count }}</span>
+                            </div>
+                        </div>
+                        <canvas id="stockChart"></canvas>
+                    </div>
+                    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+                    <script>
+                        const stockStats = {
+                            labels: ['En stock', 'Stock bas', 'En rupture de stock'],
+                            quantities: [
+                                {{ en_stock_count }},
+                                {{ stock_bas_count }},
+                                {{ rupture_count }}
+                            ]
+                        };
+
+                        var ctx = document.getElementById('stockChart').getContext('2d');
+                        var stockChart = new Chart(ctx, {
+                            type: 'bar',
+                            data: {
+                                labels: stockStats.labels,
+                                datasets: [{
+                                    label: 'Nombre d\'équipements',
+                                    data: stockStats.quantities,
+                                    backgroundColor: [
+                                        'rgba(34, 197, 94, 0.7)',  // green for En stock
+                                        'rgba(234, 179, 8, 0.7)',  // yellow for Stock bas
+                                        'rgba(239, 68, 68, 0.7)',  // red for En rupture
+                                    ],
+                                    borderColor: [
+                                        'rgb(22, 163, 74)',
+                                        'rgb(202, 138, 4)',
+                                        'rgb(220, 38, 38)',
+                                    ],
+                                    borderWidth: 1
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                scales: {
+                                    y: {
+                                        beginAtZero: true,
+                                        title: {
+                                            display: true,
+                                            text: 'Nombre d\'équipements'
+                                        },
+                                        ticks: {
+                                            stepSize: 1
+                                        }
+                                    }
+                                },
+                                plugins: {
+                                    legend: {
+                                        display: false
+                                    },
+                                    tooltip: {
+                                        callbacks: {
+                                            label: function(context) {
+                                                return `Quantité: ${context.raw} équipements`;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        });
+                    </script>
+                </section>
+            </main>
+        </div>
+    </div>
+    {% block extra_js %}
+    <script>
+        // Section switching
+        document.querySelectorAll('.nav-link').forEach(function(link) {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('bg-gray-900', 'text-white', 'font-semibold'));
+                this.classList.add('bg-gray-900', 'text-white', 'font-semibold');
+                var section = this.getAttribute('data-section');
+                // Hide all sections, show only the selected one
+                document.querySelectorAll('.content-section').forEach(s => s.classList.add('hidden'));
+                document.getElementById(section).classList.remove('hidden');
+            });
+        });
+        // Notification dropdown
+        document.getElementById('notifBtn').addEventListener('click', function(e) {
+            e.stopPropagation();
+            var dropdown = document.getElementById('notifDropdown');
+            dropdown.classList.toggle('hidden');
+        });
+        document.addEventListener('click', function(e) {
+            var dropdown = document.getElementById('notifDropdown');
+            if (!dropdown.classList.contains('hidden')) {
+                dropdown.classList.add('hidden');
+            }
+        });
+    </script>
+    <script>
+        // CSRF helper
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        const csrftoken = getCookie('csrftoken');
+
+        // Robust fetch helper for JSON or error
+        async function fetchJsonOrError(url, options) {
+            const resp = await fetch(url, options);
+            const text = await resp.text();
+            try {
+                return JSON.parse(text);
+            } catch (e) {
+                alert('Erreur serveur ou CSRF: ' + text.slice(0, 200));
+                throw e;
+            }
+        }
+        // Equipment AJAX CRUD
+        const equipmentTable = document.getElementById('equipment-table');
+        const editEquipmentRowTemplate = document.getElementById('edit-equipment-row-template').content;
+        // Helper to get colored status HTML
+        function getStatusHtml(status) {
+            if (status === 'En stock') {
+                return `<span class="inline-block border border-green-500 text-green-700 bg-green-100 rounded px-2 py-1 text-xs font-semibold">${status}</span>`;
+            } else if (status === 'Stock bas') {
+                return `<span class="inline-block border border-yellow-500 text-yellow-700 bg-yellow-100 rounded px-2 py-1 text-xs font-semibold">${status}</span>`;
+            } else if (status === 'En rupture de stock') {
+                return `<span class="inline-block border border-red-500 text-red-700 bg-red-100 rounded px-2 py-1 text-xs font-semibold">${status}</span>`;
+            } else {
+                return `<span class="inline-block border border-gray-400 text-gray-700 bg-gray-100 rounded px-2 py-1 text-xs font-semibold">${status}</span>`;
+            }
+        }
+        equipmentTable.addEventListener('click', function(e) {
+            if (e.target.classList.contains('edit-equipment-btn')) {
+                const tr = e.target.closest('tr');
+                const eqId = tr.getAttribute('data-eq-id');
+                const originalRow = tr.cloneNode(true);
+                tr.dataset.originalRow = tr.innerHTML;
+                // Replace row with edit form
+                const formRow = editEquipmentRowTemplate.cloneNode(true);
+                const row = formRow.querySelector('tr');
+                row.setAttribute('data-eq-id', eqId);
+                row.querySelector('input[name="name"]').value = tr.children[0].textContent.trim();
+                // Set category
+                const catSelect = row.querySelector('select[name="category"]');
+                for (let opt of catSelect.options) {
+                    if (opt.textContent.trim() === tr.children[1].textContent.trim()) opt.selected = true;
+                }
+                // Set sous-categorie
+                const sousCatSelect = row.querySelector('select[name="sous_categorie_nom"]');
+                for (let opt of sousCatSelect.options) {
+                    if (opt.value === tr.children[2].textContent.trim()) opt.selected = true;
+                }
+                row.querySelector('input[name="quantity"]').value = tr.children[3].textContent.trim();
+                // Set status
+                const statusSelect = row.querySelector('select[name="status"]');
+                for (let opt of statusSelect.options) {
+                    if (opt.textContent.trim() === tr.children[4].textContent.trim()) opt.selected = true;
+                }
+                // Set location
+                const locSelect = row.querySelector('select[name="location"]');
+                for (let opt of locSelect.options) {
+                    if (opt.textContent.trim() === tr.children[5].textContent.trim()) opt.selected = true;
+                }
+                tr.parentNode.replaceChild(row, tr);
+                // Save handler
+                row.querySelector('.save-edit-equipment').onclick = async function() {
+                    const formData = new FormData();
+                    formData.append('action', 'edit_equipment');
+                    formData.append('equipment_id', eqId);
+                    formData.append('name', row.querySelector('input[name="name"]').value);
+                    formData.append('category', row.querySelector('select[name="category"]').value);
+                    formData.append('sous_categorie_nom', row.querySelector('select[name="sous_categorie_nom"]').value);
+                    formData.append('quantity', row.querySelector('input[name="quantity"]').value);
+                    formData.append('status', row.querySelector('select[name="status"]').value);
+                    formData.append('location', row.querySelector('select[name="location"]').value);
+                    const data = await fetchJsonOrError('/api/equipment/', {method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest'}, body: formData});
+                    if (data.success) {
+                        const newTr = document.createElement('tr');
+                        newTr.setAttribute('data-eq-id', data.equipment.id);
+                        newTr.innerHTML = `<td class='px-4 py-2'>${data.equipment.name}</td>
+                            <td class='px-4 py-2'>${data.equipment.category}</td>
+                            <td class='px-4 py-2'>${data.equipment.sous_categorie_nom || '-'}</td>
+                            <td class='px-4 py-2'>${data.equipment.quantity}</td>
+                            <td class='px-4 py-2'>${getStatusHtml(data.equipment.status)}</td>
+                            <td class='px-4 py-2'>${data.equipment.location}</td>
+                            <td class='px-4 py-2 flex gap-2'>
+                                <button class='edit-equipment-btn bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded' data-eq-id='${data.equipment.id}'>Modifier</button>
+                                <button class='delete-equipment-btn bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded' data-eq-id='${data.equipment.id}'>Supprimer</button>
+                            </td>`;
+                    row.parentNode.replaceChild(newTr, row);
+                    } else {
+                        alert('Erreur: ' + JSON.stringify(data.errors));
+                    }
+                };
+                // Cancel handler
+                row.querySelector('.cancel-edit-equipment').onclick = function() {
+                    row.parentNode.replaceChild(tr, row);
+                };
+            } else if (e.target.classList.contains('delete-equipment-btn')) {
+                if (confirm('Supprimer cet équipement ?')) {
+                    const eqId = e.target.getAttribute('data-eq-id');
+                    const formData = new FormData();
+                    formData.append('action', 'delete_equipment');
+                    formData.append('equipment_id', eqId);
+                    fetchJsonOrError('/api/equipment/', {method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest'}, body: formData})
+                        .then(data => {
+                            if (data.success) {
+                                equipmentTable.querySelector(`tr[data-eq-id='${eqId}']`).remove();
+                            } else {
+                                alert('Erreur: ' + (data.error || JSON.stringify(data.errors)));
+                            }
+                        });
+                }
+            }
+        });
+        // Add Equipment AJAX
+        const addEquipmentForm = document.getElementById('add-equipment-form');
+        addEquipmentForm.onsubmit = async function(e) {
+            e.preventDefault();
+            const formData = new FormData(addEquipmentForm);
+            const data = await fetchJsonOrError('/api/equipment/', {method: 'POST', headers: {'X-Requested-With': 'XMLHttpRequest'}, body: formData});
+            if (data.success) {
+                // Add new row to equipment table
+                const tr = document.createElement('tr');
+                tr.setAttribute('data-eq-id', data.equipment.id);
+                tr.innerHTML = `<td class='px-4 py-2'>${data.equipment.name}</td>
+                    <td class='px-4 py-2'>${data.equipment.category}</td>
+                    <td class='px-4 py-2'>${data.equipment.sous_categorie_nom || '-'}</td>
+                    <td class='px-4 py-2'>${data.equipment.quantity}</td>
+                    <td class='px-4 py-2'>${getStatusHtml(data.equipment.status)}</td>
+                    <td class='px-4 py-2'>${data.equipment.location}</td>
+                    <td class='px-4 py-2 flex gap-2'>
+                        <button class='edit-equipment-btn bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded' data-eq-id='${data.equipment.id}'>Modifier</button>
+                        <button class='delete-equipment-btn bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded' data-eq-id='${data.equipment.id}'>Supprimer</button>
+                    </td>`;
+                document.querySelector('#equipment-table tbody').appendChild(tr);
+                addEquipmentForm.reset();
+            } else {
+                alert('Erreur: ' + JSON.stringify(data.errors));
+            }
+        };
+        // Live equipment search
+        const equipmentSearchInput = document.querySelector('input[placeholder="Rechercher un équipement..."]');
+        if (equipmentSearchInput) {
+            equipmentSearchInput.addEventListener('input', function() {
+                const search = this.value.toLowerCase();
+                document.querySelectorAll('#equipment-table tbody tr').forEach(row => {
+                    const text = row.textContent.toLowerCase();
+                    row.style.display = text.includes(search) ? '' : 'none';
+                });
+            });
+        }
+        // Fetch and display notifications
+        async function loadNotifications() {
+            const resp = await fetch('/api/notifications/');
+            const data = await resp.json();
+            const notifDropdown = document.getElementById('notifDropdown');
+            const notifList = document.createElement('div');
+            notifList.className = 'p-4 space-y-2';
+            if (data.notifications.length === 0) {
+                notifList.innerHTML = '<div class="text-gray-500">Aucune notification</div>';
+            } else {
+                data.notifications.forEach(n => {
+                    notifList.innerHTML += `<div class='flex items-start space-x-2'>
+                        <i class='fas fa-info-circle text-gray-400 mt-1'></i>
+                        <div>
+                            <span class='font-semibold'>${n.user} (${n.role})</span> ${n.action} <span class='font-semibold'>${n.equipment}</span><br>
+                            <span class='text-xs text-gray-500'>${n.timestamp}</span>
+                        </div>
+                    </div>`;
+                });
+            }
+            // Replace old notifications
+            const oldList = notifDropdown.querySelector('.p-4.space-y-2');
+            if (oldList) oldList.remove();
+            notifDropdown.appendChild(notifList);
+        }
+        // Load notifications on dropdown open and every 30s
+        document.getElementById('notifBtn').addEventListener('click', function(e) {
+            loadNotifications();
+        });
+        setInterval(loadNotifications, 30000);
+    </script>
+    <script>
+        // --- Categories CRUD ---
+        const catForm = document.getElementById('add-category-form');
+        const catList = document.getElementById('category-list');
+        const catFeedback = document.getElementById('cat-feedback');
+        function showFeedback(feedbackElem, message, type) {
+            feedbackElem.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+            if (feedbackElem._timeout) clearTimeout(feedbackElem._timeout);
+            feedbackElem._timeout = setTimeout(() => feedbackElem.innerHTML = '', 3000);
+        }
+        catForm.onsubmit = async function(e) {
+            e.preventDefault();
+            showFeedback(catFeedback, '', '');
+            const formData = new FormData(catForm);
+            formData.append('action', 'add');
+            const resp = await fetch('/api/category/', {method: 'POST', headers: {'X-CSRFToken': csrftoken}, body: formData});
+            const data = await resp.json();
+            if (data.success) {
+                // Add new row as <tr> not <li>
+                const tr = document.createElement('tr');
+                tr.setAttribute('data-id', data.category.id);
+                tr.innerHTML = `<td class='px-4 py-2 cat-name'>${data.category.name}</td>
+                    <td class='px-4 py-2 flex gap-2'>
+                        <button class='edit-cat-btn bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-xs'>Modifier</button>
+                        <button class='delete-cat-btn bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-xs'>Supprimer</button>
+                    </td>`;
+                catList.appendChild(tr);
+                catForm.reset();
+                showFeedback(catFeedback, `Catégorie "${data.category.name}" ajoutée avec succès !`, 'success');
+            } else {
+                showFeedback(catFeedback, `Erreur lors de l'ajout de la catégorie: ${data.error}`, 'error');
+            }
+        };
+        catList.addEventListener('click', async function(e) {
+            const tr = e.target.closest('tr');
+            showFeedback(catFeedback, '', '');
+            if (e.target.classList.contains('edit-cat-btn')) {
+                // Inline edit: replace <tr> with edit form <tr>
+                const catId = tr.getAttribute('data-id');
+                const catName = tr.querySelector('.cat-name').textContent;
+                const editTr = document.createElement('tr');
+                editTr.setAttribute('data-id', catId);
+                editTr.innerHTML = `<td class='px-4 py-2'><input type='text' name='name' value='${catName}' class='border rounded px-2 py-1 w-full' required /></td>
+                    <td class='px-4 py-2 flex gap-2'>
+                        <button class='save-edit-cat bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-xs'>Enregistrer</button>
+                        <button class='cancel-edit-cat bg-gray-300 hover:bg-gray-400 text-gray-800 px-3 py-1 rounded text-xs'>Annuler</button>
+                    </td>`;
+                tr.parentNode.replaceChild(editTr, tr);
+                editTr.querySelector('.save-edit-cat').onclick = async function() {
+                    const name = editTr.querySelector('input[name="name"]').value;
+                    if (!name) {
+                        showFeedback(catFeedback, 'Nom requis.', 'error');
+                        return;
+                    }
+                    const formData = new FormData();
+                    formData.append('action', 'edit');
+                    formData.append('id', catId);
+                    formData.append('name', name);
+                    const resp = await fetch('/api/category/', {method: 'POST', headers: {'X-CSRFToken': csrftoken}, body: formData});
+                    const data = await resp.json();
+                    if (data.success) {
+                        const newTr = document.createElement('tr');
+                        newTr.setAttribute('data-id', data.category.id);
+                        newTr.innerHTML = `<td class='px-4 py-2 cat-name'>${data.category.name}</td>
+                            <td class='px-4 py-2 flex gap-2'>
+                                <button class='edit-cat-btn bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-xs'>Modifier</button>
+                                <button class='delete-cat-btn bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-xs'>Supprimer</button>
+                            </td>`;
+                        editTr.parentNode.replaceChild(newTr, editTr);
+                        showFeedback(catFeedback, `Catégorie "${data.category.name}" modifiée avec succès !`, 'success');
+                    } else {
+                        showFeedback(catFeedback, `Erreur lors de la modification de la catégorie: ${data.error}`, 'error');
+                    }
+                };
+                editTr.querySelector('.cancel-edit-cat').onclick = function() {
+                    editTr.parentNode.replaceChild(tr, editTr);
+                };
+            } else if (e.target.classList.contains('delete-cat-btn')) {
+                if (confirm('Supprimer cette catégorie ?')) {
+                    const catId = tr.getAttribute('data-id');
+                    const formData = new FormData();
+                    formData.append('action', 'delete');
+                    formData.append('id', catId);
+                    const resp = await fetch('/api/category/', {method: 'POST', headers: {'X-CSRFToken': csrftoken}, body: formData});
+                    const data = await resp.json();
+                    if (data.success) {
+                        tr.remove();
+                        showFeedback(catFeedback, 'Catégorie supprimée avec succès !', 'success');
+                    } else {
+                        showFeedback(catFeedback, `Erreur lors de la suppression de la catégorie: ${data.error}`, 'error');
+                    }
+                }
+            }
+        });
+
+        // --- Sous-catégories CRUD ---
+        const subForm = document.getElementById('add-souscategorie-form');
+        const subList = document.getElementById('souscategorie-list');
+        const subcatFeedback = document.getElementById('subcat-feedback');
+        const editSubcatTemplate = document.getElementById('edit-subcat-template').content;
+        subForm.onsubmit = async function(e) {
+            e.preventDefault();
+            showFeedback(subcatFeedback, '', '');
+            const formData = new FormData(subForm);
+            formData.append('action', 'add');
+            const resp = await fetch('/api/souscategorie/', {method: 'POST', headers: {'X-CSRFToken': csrftoken}, body: formData});
+            const data = await resp.json();
+            if (data.success) {
+                // Reload page after add
+                window.location.reload();
+            } else {
+                showFeedback(subcatFeedback, `Erreur lors de l'ajout de la sous-catégorie: ${data.error}`, 'error');
+            }
+        };
+        subList.addEventListener('click', async function(e) {
+            const tr = e.target.closest('tr');
+            showFeedback(subcatFeedback, '', '');
+            if (e.target.classList.contains('edit-sub-btn')) {
+                const subId = tr.getAttribute('data-id');
+                const subName = tr.querySelector('.sub-name').textContent;
+                const subCat = tr.querySelector('.sub-cat').textContent;
+                const subCatId = tr.getAttribute('data-cat-id');
+                
+                const editRow = document.createElement('tr');
+                editRow.setAttribute('data-id', subId);
+                editRow.innerHTML = `
+                    <td class='px-4 py-2'><input type='text' name='nom' value='${subName}' class='border rounded px-2 py-1 w-full' required /></td>
+                    <td class='px-4 py-2'>
+                        <select name='categorie' class='border rounded px-2 py-1 w-full' required>
+                            <option value=''>Catégorie</option>
+                            {% for cat in categories %}
+                            <option value="{{ cat.id }}">${subCat === "{{ cat.name }}" ? ' selected' : ''}>{{ cat.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td class='px-4 py-2 flex gap-2'>
+                        <button class='save-edit-sub bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-xs'>Enregistrer</button>
+                        <button class='cancel-edit-sub bg-gray-300 hover:bg-gray-400 text-gray-800 px-3 py-1 rounded text-xs'>Annuler</button>
+                    </td>`;
+
+                tr.parentNode.replaceChild(editRow, tr);
+                editRow.querySelector('select[name="categorie"]').value = subCatId;
+
+                editRow.querySelector('.save-edit-sub').onclick = async function() {
+                    const formData = new FormData();
+                    formData.append('action', 'edit');
+                    formData.append('id', subId);
+                    formData.append('nom', editRow.querySelector('input[name="nom"]').value);
+                    formData.append('categorie', editRow.querySelector('select[name="categorie"]').value);
+
+                    const resp = await fetch('/api/souscategorie/', {
+                        method: 'POST',
+                        headers: {'X-CSRFToken': csrftoken},
+                        body: formData
+                    });
+                    const data = await resp.json();
+
+                    if (data.success) {
+                        // Reload page after edit
+                        window.location.reload();
+                    } else {
+                        showFeedback(subcatFeedback, `Erreur: ${data.error}`, 'error');
+                    }
+                };
+
+                editRow.querySelector('.cancel-edit-sub').onclick = function() {
+                    editRow.parentNode.replaceChild(tr, editRow);
+                };
+            } else if (e.target.classList.contains('delete-sub-btn')) {
+                if (confirm('Supprimer cette sous-catégorie ?')) {
+                    const subId = tr.getAttribute('data-id');
+                    const formData = new FormData();
+                    formData.append('action', 'delete');
+                    formData.append('id', subId);
+                    const resp = await fetch('/api/souscategorie/', {method: 'POST', headers: {'X-CSRFToken': csrftoken}, body: formData});
+                    const data = await resp.json();
+                    if (data.success) {
+                        // Reload page after delete
+                        window.location.reload();
+                    } else {
+                        showFeedback(subcatFeedback, `Erreur lors de la suppression de la sous-catégorie: ${data.error}`, 'error');
+                    }
+                }
+            }
+        });
+
+        // --- Locations CRUD ---
+        const locForm = document.getElementById('add-location-form');
+        const locList = document.getElementById('location-list');
+        const locFeedback = document.getElementById('loc-feedback');
+        locForm.onsubmit = async function(e) {
+            e.preventDefault();
+            showFeedback(locFeedback, '', '');
+            const formData = new FormData(locForm);
+            formData.append('action', 'add');
+            const resp = await fetch('/api/location/', {method: 'POST', headers: {'X-CSRFToken': csrftoken}, body: formData});
+            const data = await resp.json();
+            if (data.success) {
+                // Add new row as <tr>
+                const tr = document.createElement('tr');
+                tr.setAttribute('data-id', data.location.id);
+                tr.innerHTML = `<td class='px-4 py-2 loc-name'>${data.location.name}</td>
+                    <td class='px-4 py-2 loc-city'>${data.location.city}</td>
+                    <td class='px-4 py-2 flex gap-2'>
+                        <button class='edit-loc-btn bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-xs'>Modifier</button>
+                        <button class='delete-loc-btn bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-xs'>Supprimer</button>
+                    </td>`;
+                locList.appendChild(tr);
+                locForm.reset();
+                showFeedback(locFeedback, `Localisation "${data.location.name}" ajoutée avec succès !`, 'success');
+            } else {
+                showFeedback(locFeedback, `Erreur lors de l'ajout de la localisation: ${data.error}`, 'error');
+            }
+        };
+        locList.addEventListener('click', async function(e) {
+            const tr = e.target.closest('tr');
+            showFeedback(locFeedback, '', '');
+            if (e.target.classList.contains('edit-loc-btn')) {
+                // Inline edit: replace <tr> with edit form <tr>
+                const locId = tr.getAttribute('data-id');
+                const locName = tr.querySelector('.loc-name').textContent;
+                const locCity = tr.querySelector('.loc-city').textContent;
+                const editTr = document.createElement('tr');
+                editTr.setAttribute('data-id', locId);
+                editTr.innerHTML = `<td class='px-4 py-2'><input type='text' name='name' value='${locName}' class='border rounded px-2 py-1 w-full' required /></td>
+                    <td class='px-4 py-2'><input type='text' name='city' value='${locCity}' class='border rounded px-2 py-1 w-full' required /></td>
+                    <td class='px-4 py-2 flex gap-2'>
+                        <button class='save-edit-loc bgblue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-xs'>Enregistrer</button>
+                        <button class='cancel-edit-loc bg-gray-300 hover:bg-gray-400 text-gray-800 px-3 py-1 rounded text-xs'>Annuler</button>
+                    </td>`;
+                tr.parentNode.replaceChild(editTr, tr);
+                editTr.querySelector('.save-edit-loc').onclick = async function() {
+                    const name = editTr.querySelector('input[name="name"]').value;
+                    const city = editTr.querySelector('input[name="city"]').value;
+                    if (!name || !city) {
+                        showFeedback(locFeedback, 'Nom et ville requis.', 'error');
+                        return;
+                    }
+                    const formData = new FormData();
+                    formData.append('action', 'edit');
+                    formData.append('id', locId);
+                    formData.append('name', name);
+                    formData.append('city', city);
+                    const resp = await fetch('/api/location/', {method: 'POST', headers: {'X-CSRFToken': csrftoken}, body: formData});
+                    const data = await resp.json();
+                    if (data.success) {
+                        const newTr = document.createElement('tr');
+                        newTr.setAttribute('data-id', data.location.id);
+                        newTr.innerHTML = `<td class='px-4 py-2 loc-name'>${data.location.name}</td>
+                            <td class='px-4 py-2 loc-city'>${data.location.city}</td>
+                            <td class='px-4 py-2 flex gap-2'>
+                                <button class='edit-loc-btn bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-xs'>Modifier</button>
+                                <button class='delete-loc-btn bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-xs'>Supprimer</button>
+                            </td>`;
+                        editTr.parentNode.replaceChild(newTr, editTr);
+                        showFeedback(locFeedback, 'Localisation modifiée avec succès !', 'success');
+                    } else {
+                        showFeedback(locFeedback, `Erreur lors de la modification de la localisation: ${data.error}`, 'error');
+                    }
+                };
+                editTr.querySelector('.cancel-edit-loc').onclick = function() {
+                    editTr.parentNode.replaceChild(tr, editTr);
+                };
+            } else if (e.target.classList.contains('delete-loc-btn')) {
+                if (confirm('Supprimer cette localisation ?')) {
+                    const locId = tr.getAttribute('data-id');
+                    const formData = new FormData();
+                    formData.append('action', 'delete');
+                    formData.append('id', locId);
+                    const resp = await fetch('/api/location/', {method: 'POST', headers: {'X-CSRFToken': csrftoken}, body: formData});
+                    const data = await resp.json();
+                    if (data.success) {
+                        tr.remove();
+                        showFeedback(locFeedback, 'Localisation supprimée avec succès !', 'success');
+                    } else {
+                        showFeedback(locFeedback, `Erreur lors de la suppression de la localisation: ${data.error}`, 'error');
+                    }
+                }
+            }
+        });
+    </script>
+    <script>
+        // Ensure unique tab_id per tab for session isolation
+        if (!sessionStorage.getItem('tab_id')) {
+            var tabId = 'tab-' + Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
+            sessionStorage.setItem('tab_id', tabId);
+        }
+        var tabId = sessionStorage.getItem('tab_id');
+        // Store current page for "Retour" button
+        sessionStorage.setItem(`lastPage_${tabId}`, window.location.pathname);
+    </script>
+    <script>
+        // Optionally filter sous-catégorie by category
+        document.getElementById('category-select').addEventListener('change', function() {
+            var catId = this.value;
+            var sousCatSelect = document.getElementById('sous-categorie-select');
+            Array.from(sousCatSelect.options).forEach(function(opt) {
+                if (!opt.value) { opt.style.display = ''; return; }
+                opt.style.display = (opt.getAttribute('data-cat') === catId) ? '' : 'none';
+            });
+            sousCatSelect.value = '';
+        });
+        // Also filter in edit row
+       
+        document.addEventListener('click', function(e) {
+            if (e.target.closest('.edit-equipment-btn')) {
+                setTimeout(function() {
+                    var row = document.querySelector('tr[data-eq-id=""]');
+                    if (!row) return;
+                    var catSelect = row.querySelector('select[name="category"]');
+                    var sousCatSelect = row.querySelector('select[name="sous_categorie_nom"]');
+                    catSelect.addEventListener('change', function() {
+                        var catId = this.value;
+                        Array.from(sousCatSelect.options).forEach(function(opt) {
+                            if (!opt.value) { opt.style.display = ''; return; }
+                            opt.style.display = (opt.getAttribute('data-cat') === catId) ? '' : 'none';
+                        });
+                        sousCatSelect.value = '';
+                    });
+                }, 100);
+            }
+        });
+        // CRUD: use sous_categorie_nom as value
+        // In your AJAX handlers for add/edit, make sure to send sous_categorie_nom as the sous-catégorie name (not id)
+    </script>
+    {% endblock %}
+</body>
+</html>

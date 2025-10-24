@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OCP StockFlow - {% block title %}Dashboard{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="flex min-h-screen">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-black text-white flex flex-col py-6 px-4 min-h-screen">
+            {% block sidebar %}
+            <div class="flex items-center mb-10">
+                <i class="fas fa-cube text-green-500 text-3xl mr-3"></i>
+                <span class="text-2xl font-bold tracking-tight">OCP StockFlow</span>
+            </div>
+            <nav class="flex-1">
+                {% block navigation %}{% endblock %}
+            </nav>
+            <div class="mt-auto pt-6">
+                {% block sidebar_footer %}
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="tab_id" id="logout_tab_id" value="">
+                    <button type="submit" class="flex items-center px-3 py-2 rounded-lg hover:bg-gray-800 w-full text-left">
+                        <i class="fas fa-sign-out-alt mr-3"></i> Se déconnecter
+                    </button>
+                </form>
+                <script>
+                    // Set tab_id in logout form before submit
+                    document.addEventListener('DOMContentLoaded', function() {
+                        var tabId = sessionStorage.getItem('tab_id');
+                        var logoutInput = document.getElementById('logout_tab_id');
+                        if (logoutInput && tabId) {
+                            logoutInput.value = tabId;
+                        }
+                    });
+                </script>
+                {% endblock %}
+            </div>
+            {% endblock %}
+        </aside>
+
+        <!-- Main Content -->
+        <div class="flex-1 flex flex-col min-h-screen">
+            <!-- Header -->
+            {% block header %}
+            <header class="bg-black text-white flex items-center justify-between px-8 py-4 shadow-sm sticky top-0 z-20">
+                {% block header_content %}{% endblock %}
+            </header>
+            {% endblock %}
+
+            <!-- Main Content -->
+            <main class="flex-1 p-10">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    {% block extra_js %}
+    <script>
+        (function() {
+            // Always generate a new tab_id if one does not exist for this tab
+            if (!sessionStorage.getItem('tab_id')) {
+                var tabId = 'tab-' + Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
+                sessionStorage.setItem('tab_id', tabId);
+            }
+            var tabId = sessionStorage.getItem('tab_id');
+
+            // Store current page URL in sessionStorage
+            if (!window.location.pathname.includes('/login')) {
+                sessionStorage.setItem(`lastPage_${tabId}`, window.location.pathname);
+            }
+
+            // Function to add tab ID to URLs
+            function addTabIdToUrl(url) {
+                const urlObj = new URL(url, window.location.origin);
+                urlObj.searchParams.set('tab_id', tabId);
+                return urlObj.toString();
+            }
+
+            // Add tab ID to all forms and handle form submissions
+            function addTabIdToForm(form) {
+                let input = form.querySelector('input[name="tab_id"]');
+                if (!input) {
+                    input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'tab_id';
+                    form.appendChild(input);
+                }
+                input.value = tabId;
+
+                // Special handling for login form
+                if (form.action.includes('/login/')) {
+                    const lastPage = sessionStorage.getItem(`lastPage_${tabId}`);
+                    let nextInput = form.querySelector('input[name="next"]');
+                    if (!nextInput) {
+                        nextInput = document.createElement('input');
+                        nextInput.type = 'hidden';
+                        nextInput.name = 'next';
+                        form.appendChild(nextInput);
+                    }
+                    nextInput.value = lastPage || '/dashboard/';
+                }
+            }
+
+            // Add tab_id to forms on page load
+            document.querySelectorAll('form').forEach(addTabIdToForm);
+
+            // Monitor for dynamically added forms
+            new MutationObserver(function(mutations) {
+                mutations.forEach(function(mutation) {
+                    mutation.addedNodes.forEach(function(node) {
+                        if (node.nodeName === 'FORM') {
+                            addTabIdToForm(node);
+                        }
+                        if (node.querySelectorAll) {
+                            node.querySelectorAll('form').forEach(addTabIdToForm);
+                        }
+                    });
+                });
+            }).observe(document.body, { childList: true, subtree: true });
+
+            // Intercept all link clicks
+            document.addEventListener('click', function(e) {
+                const link = e.target.closest('a');
+                if (link && !link.hasAttribute('download')) {
+                    const currentPage = window.location.pathname;
+                    if (!currentPage.includes('/login')) {
+                        sessionStorage.setItem(`lastPage_${tabId}`, currentPage);
+                    }
+                }
+            });
+
+            // Add tab ID to XMLHttpRequest
+            const originalOpen = XMLHttpRequest.prototype.open;
+            XMLHttpRequest.prototype.open = function() {
+                originalOpen.apply(this, arguments);
+                this.setRequestHeader('X-Tab-ID', tabId);
+            };
+        })();
+    </script>
+    {% endblock %}
+</body>
+</html>

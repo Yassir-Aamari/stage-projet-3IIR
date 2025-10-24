@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OCP StockFlow - Rapports</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; background: #f7f7fa; }
+        .container { max-width: 900px; margin: 40px auto; background: #fff; border-radius: 12px; box-shadow: 0 2px 8px #0001; padding: 32px; }
+        h1 { font-size: 2rem; font-weight: bold; margin-bottom: 1rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Rapports & Analyses</h1>
+        <p>Rapports détaillés et analyse de vos données de stock.</p>
+        <div style="margin-top: 2rem;">
+            <h2 class="text-xl font-bold mb-2">Niveaux de Stock Actuels</h2>
+            <canvas id="stockChart" height="120"></canvas>
+        </div>
+    </div>
+    <script>
+        const stockLabels = {{ stock_data|safe|json_script:'stock-labels' }};
+        const stockQuantities = {{ stock_data|safe|json_script:'stock-quantities' }};
+        // Prepare data for Chart.js
+        const labels = {{ stock_data|map(attribute='name')|list|safe }};
+        const quantities = {{ stock_data|map(attribute='quantity')|list|safe }};
+        const ctx = document.getElementById('stockChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Quantité en stock',
+                    data: quantities,
+                    backgroundColor: 'rgba(34,197,94,0.7)',
+                    borderColor: 'rgba(34,197,94,1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: false },
+                    title: { display: false }
+                },
+                scales: {
+                    y: { beginAtZero: true }
+                }
+            }
+        });
+    </script>
+</body>
+</html> 

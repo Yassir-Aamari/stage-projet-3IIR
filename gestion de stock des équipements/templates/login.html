@@ -1,0 +1,85 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OCP StockFlow - Connexion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-white min-h-screen flex items-center justify-center">
+    <div class="w-full max-w-md mx-auto flex flex-col items-center justify-center min-h-screen">
+        <!-- Logo -->
+        <div class="mb-6">
+            <img src="{% static 'pngfind.com-blank-flag-png-6911535.png' %}" alt="OCP Logo" width="64" height="64" />
+        </div>
+        <h1 class="text-3xl font-bold text-center mb-2">OCP StockFlow</h1>
+        <p class="text-gray-500 text-center mb-8">Entrez vos identifiants pour accéder à votre compte</p>
+        
+        <form id="login-form" method="post" action="/login/" class="login-form">
+            {% csrf_token %}
+            <input type="hidden" id="tab_id" name="tab_id" value="" />
+            {% if next %}<input type="hidden" name="next" value="{{ next }}" />{% endif %}
+            <div>
+                <label for="id_username" class="block text-sm font-medium text-gray-700 mb-1">Nom d'utilisateur</label>
+                <input id="id_username" name="username" type="text" placeholder="Nom d'utilisateur" required 
+                       class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-green-500" />
+            </div>
+            <div>
+                <label for="id_password" class="block text-sm font-medium text-gray-700 mb-1">Mot de passe</label>
+                <input id="id_password" name="password" type="password" required 
+                       class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-green-500 mb-4" />
+            </div>
+            <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-2 rounded-lg transition">Se connecter</button>
+        </form>
+        <script>
+            // Generate or get tab ID from sessionStorage
+            function getTabId() {
+                let tabId = sessionStorage.getItem('tab_id');
+                if (!tabId) {
+                    tabId = 'tab-' + Date.now().toString(36) + Math.random().toString(36).substr(2, 9);
+                    sessionStorage.setItem('tab_id', tabId);
+                }
+                return tabId;
+            }
+
+            // Get the current tab's last page from sessionStorage
+            function getLastPage() {
+                const tabId = getTabId();
+                return sessionStorage.getItem(`lastPage_${tabId}`);
+            }
+
+            // Set up form submission
+            document.getElementById('login-form').addEventListener('submit', function(event) {
+                const tabId = getTabId();
+                document.getElementById('tab_id').value = tabId;
+
+                // If there's no next parameter in the form, use the last page
+                if (!this.querySelector('input[name="next"]')) {
+                    const lastPage = getLastPage();
+                    if (lastPage) {
+                        const nextInput = document.createElement('input');
+                        nextInput.type = 'hidden';
+                        nextInput.name = 'next';
+                        nextInput.value = lastPage;
+                        this.appendChild(nextInput);
+                    }
+                }
+            });
+
+            // Sync sessionStorage tab_id with URL tab_id after login
+            (function() {
+                var urlParams = new URLSearchParams(window.location.search);
+                var tabId = urlParams.get('tab_id');
+                if (tabId) {
+                    sessionStorage.setItem('tab_id', tabId);
+                }
+            })();
+        </script>
+    </div>
+</body>
+</html>
